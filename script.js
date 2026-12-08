@@ -154,7 +154,18 @@ function makeTicketCard(ticket) {
  return card;
 }
 function getVisibleTickets() {
- return [...tickets];
+ const keyword = $("search").value.trim().toLowerCase();
+ const status = $("statusFilter").value;
+ const priority = $("priorityFilter").value;
+ const visible = tickets.filter(ticket => {
+  const matchesSearch = ticket.title.toLowerCase().includes(keyword) ||
+   ticket.description.toLowerCase().includes(keyword);
+  const matchesStatus = !status || ticket.status === status;
+  const matchesPriority = !priority || ticket.priority === priority;
+  return matchesSearch && matchesStatus && matchesPriority;
+ });
+ const direction = $("sortOrder").value === "newest" ? -1 : 1;
+ return visible.sort((a,b) => direction * (new Date(a.createdAt) - new Date(b.createdAt)));
 }
 function renderTickets() {
  updateCounts();
@@ -167,4 +178,15 @@ function renderTickets() {
  }
  for (const ticket of visible) $("ticketList").append(makeTicketCard(ticket));
 }
+$("search").addEventListener("input", renderTickets);
+for (const id of ["statusFilter", "priorityFilter", "sortOrder"]) {
+ $(id).addEventListener("change", renderTickets);
+}
+$("clearFilters").addEventListener("click", () => {
+ $("search").value = "";
+ $("statusFilter").value = "";
+ $("priorityFilter").value = "";
+ $("sortOrder").value = "newest";
+ renderTickets();
+});
 renderTickets();
