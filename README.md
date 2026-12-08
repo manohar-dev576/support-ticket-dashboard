@@ -16,20 +16,22 @@ Clone the repository, switch to `feature/support-ticket-dashboard`, and open the
 The `tickets` array is the source of truth. Successful mutations save it as JSON in localStorage and call renderTickets. The visible list is derived by filtering and sorting a separate array; summary counts use all tickets. Sample tickets load only when the storage key is absent, not when it contains an empty array.
 
 ## Verification checklist
-The following outcomes are expected from the implementation. Actual browser execution has not yet been verified.
+Tested the exact GitHub HTML, CSS and JavaScript files in Chromium using Playwright on 8 December 2026. Direct navigation was blocked in the test environment, so files were loaded into an isolated browser page and storage was simulated. Reload tests reconstruct the page with the saved JSON; native browser localStorage across a real refresh still needs confirmation.
 
 | Test | Expected result | Actual result |
 | --- | --- | --- |
-| Spaces-only title | Validation message; no new ticket | Pending browser test |
-| Edit then cancel | Original values remain | Pending browser test |
-| Keyword + status + priority | Only matching tickets appear | Pending browser test |
-| Change status under old status filter | Ticket disappears and counts update | Pending browser test |
-| Refresh after create, edit, status change | Latest values remain | Pending browser test |
-| Delete all and refresh | Empty list remains empty | Pending browser test |
-| Desktop 1280px | Form and list side by side | Pending screenshot |
-| Mobile 375px | Form and list stacked | Pending screenshot |
+| Spaces-only title | Validation message; no new ticket | PASS: message shown; count unchanged |
+| Edit then cancel | Original values remain | PASS: original card and saved record unchanged |
+| Keyword + status + priority | Only matching tickets appear | PASS: case-insensitive title and description search combined with both filters |
+| Change status under old status filter | Ticket disappears and counts update | PASS: filtered card disappeared; overall counts updated |
+| Refresh after create, edit, status change | Latest values remain | PASS in simulated reload; native refresh pending |
+| Delete all and refresh | Empty list remains empty | PASS in simulated reload; native refresh pending |
+| Desktop 1280px | Form and list side by side | PASS: no horizontal overflow; screenshot captured |
+| Mobile 375px | Form and list stacked | PASS: no horizontal overflow; screenshot captured |
 
 ## Live demo
 Create a High priority ticket, search its title, select Open and High, change status to Resolved, clear filters and refresh. Explain the array, storage and derived display.
 
 Storage is local to the browser and origin; this project does not use a server database or shared accounts.
+
+Additional checks passed: newest/oldest sorting, Clear Filters, preservation of ID and creation date during edits, deletion cancellation, and the high-priority live-demo sequence (simulated reload). No JavaScript page errors were observed. Screenshots captured separately as desktop.png and mobile.png.
