@@ -1,3 +1,4 @@
+import {getFilteredTickets} from './ticket-utils.mjs';
 // Support Ticket Dashboard: the tickets array is the source of truth.
 "use strict";
 const $ = id => document.getElementById(id);
@@ -154,18 +155,12 @@ function makeTicketCard(ticket) {
  return card;
 }
 function getVisibleTickets() {
- const keyword = $("search").value.trim().toLowerCase();
- const status = $("statusFilter").value;
- const priority = $("priorityFilter").value;
- const visible = tickets.filter(ticket => {
-  const matchesSearch = ticket.title.toLowerCase().includes(keyword) ||
-   ticket.description.toLowerCase().includes(keyword);
-  const matchesStatus = !status || ticket.status === status;
-  const matchesPriority = !priority || ticket.priority === priority;
-  return matchesSearch && matchesStatus && matchesPriority;
+ return getFilteredTickets(tickets, {
+  search: $("search").value,
+  status: $("statusFilter").value,
+  priority: $("priorityFilter").value,
+  sort: $("sortOrder").value
  });
- const direction = $("sortOrder").value === "newest" ? -1 : 1;
- return visible.sort((a,b) => direction * (new Date(a.createdAt) - new Date(b.createdAt)));
 }
 function renderTickets() {
  updateCounts();
