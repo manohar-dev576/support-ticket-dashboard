@@ -38,3 +38,29 @@ test('reject whitespace title then create valid ticket', async ({ page }) => {
   await expect(ticket.locator('.status-open')).toHaveText('Open');
   await expect(total).toHaveText(String(before + 1));
 });
+
+test('search and status filtering', async ({ page }) => {
+  await fillTicket(page, 'Network issue one');
+  await page.locator('#submitButton').click();
+  await fillTicket(page, 'Network issue two');
+  await page.locator('#submitButton').click();
+
+  const tickets = page.locator('article.ticket');
+  const firstTicket = tickets.filter({ has: page.getByRole('heading', { name: 'Network issue one', exact: true }) });
+  const secondTicket = tickets.filter({ has: page.getByRole('heading', { name: 'Network issue two', exact: true }) });
+
+  await firstTicket.getByLabel('Change Status').selectOption('Resolved');
+  await expect(firstTicket.locator('.status-resolved')).toHaveText('Resolved');
+  await expect(secondTicket.locator('.status-open')).toHaveText('Open');
+
+  await page.locator('#search').fill('Network');
+  await page.locator('#statusFilter').selectOption('Resolved');
+  await expect(tickets).toHaveCount(1);
+  await expect(firstTicket).toBeVisible();
+  await expect(secondTicket).toHaveCount(0);
+
+  await page.locator('#statusFilter').selectOption('');
+  await expect(tickets).toHaveCount(2);
+  await expect(firstTicket).toBeVisible();
+  await expect(secondTicket).toBeVisible();
+});
