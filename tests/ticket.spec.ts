@@ -1,66 +1,84 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('#ticketList article').first()).toBeVisible();
 });
 
-async function fillTicket(page, title) {
-  await page.locator('#title').fill(title);
-  await page.locator('#category').selectOption('Technical');
-  await page.locator('#priority').selectOption('Medium');
-  await page.locator('#description').fill('Keyboard is not working.');
+function ticketByTitle(page: Page, title: string) {
+  return page.getByRole('article').filter({
+    has: page.getByRole('heading', { name: title, exact: true }),
+  });
 }
 
-test('create → resolve → refresh', async ({ page }) => {
-  await fillTicket(page, 'Workflow test ticket');
-  await page.locator('#submitButton').click();
-  const ticket = page.locator('article.ticket').filter({ has: page.getByRole('heading', { name: 'Workflow test ticket', exact: true }) });
+async function submitTicket(page: Page, title: string) {
+  const form = page.locator('#ticketForm');
+  await form.getByLabel('Title').fill(title);
+  await form.getByLabel('Category').selectOption('Technical');
+  await form.getByLabel('Priority').selectOption('Medium');
+  await form.getByLabel('Description').fill('Keyboard is not working.');
+  await form.getByRole('button', { name: 'Create Ticket' }).click();
+}
+
+test('create → resolve → refresh keeps the same ticket Resolved', async ({ page }) => {
+  const title = 'Workflow test ticket';
+  await submitTicket(page, title);
+  const ticket = ticketByTitle(page, title);
   await expect(ticket.locator('.status-open')).toHaveText('Open');
+  const id = await ticket.locator('.ticket-id').innerText();
+
   await ticket.getByLabel('Change Status').selectOption('Resolved');
   await expect(ticket.locator('.status-resolved')).toHaveText('Resolved');
+
   await page.reload();
+  await expect(ticket.locator('.ticket-id')).toHaveText(id);
   await expect(ticket.locator('.status-resolved')).toHaveText('Resolved');
 });
 
-test('reject whitespace title then create valid ticket', async ({ page }) => {
+test('reject a spaces-only title, then create exactly one Open ticket', async ({ page }) => {
   const total = page.locator('#totalCount');
+  const tickets = page.getByRole('article');
   const before = Number(await total.innerText());
-  await fillTicket(page, '   ');
-  await page.locator('#submitButton').click();
-  await expect(page.locator('#titleError')).toHaveText('Please enter a valid title.');
+
+  await submitTicket(page, '   ');
+  const error = page.locator('#titleError');
+  await expect(error).toBeVisible();
+  await expect(error).toHaveText('Please enter a valid title.');
   await expect(total).toHaveText(String(before));
-  await expect(page.locator('article.ticket')).toHaveCount(before);
-  await page.locator('#title').fill('Keyboard replacement');
-  await page.locator('#submitButton').click();
-  const ticket = page.locator('article.ticket').filter({ has: page.getByRole('heading', { name: 'Keyboard replacement', exact: true }) });
-  await expect(ticket).toBeVisible();
-  await expect(ticket.locator('.status-open')).toHaveText('Open');
+  await expect(tickets).toHaveCount(before);
+
+  const title = 'Keyboard replacement';
+  await page.getByLabel('Title').fill(title);
+  await page.getByRole('button', { name: 'Create Ticket' }).click();
+  await expect(error).toBeEmpty();
   await expect(total).toHaveText(String(before + 1));
+  await expect(tickets).toHaveCount(before + 1);
+  await expect(ticketByTitle(page, title).locator('.status-open')).toHaveText('Open');
 });
 
-test('search and status filtering', async ({ page }) => {
-  await fillTicket(page, 'Network issue one');
-  await page.locator('#submitButton').click();
-  await fillTicket(page, 'Network issue two');
-  await page.locator('#submitButton').click();
+test('search keeps matching tickets when status changes from Resolved to All', async ({ page }) => {
+  const resolvedTitle = 'Network drops in the office';
+  const openTitle = 'Network unavailable at home';
+  await submitTicket(page, resolvedTitle);
+  await submitTicket(page, openTitle);
 
-  const tickets = page.locator('article.ticket');
-  const firstTicket = tickets.filter({ has: page.getByRole('heading', { name: 'Network issue one', exact: true }) });
-  const secondTicket = tickets.filter({ has: page.getByRole('heading', { name: 'Network issue two', exact: true }) });
+  const tickets = page.getByRole('article');
+  const resolved = ticketByTitle(page, resolvedTitle);
+  const open = ticketByTitle(page, openTitle);
+  await resolved.getByLabel('Change Status').selectOption('Resolved');
+  await expect(resolved.locator('.status-resolved')).toHaveText('Resolved');
+  await expect(open.locator('.status-open')).toHaveText('Open');
 
-  await firstTicket.getByLabel('Change Status').selectOption('Resolved');
-  await expect(firstTicket.locator('.status-resolved')).toHaveText('Resolved');
-  await expect(secondTicket.locator('.status-open')).toHaveText('Open');
-
-  await page.locator('#search').fill('Network');
-  await page.locator('#statusFilter').selectOption('Resolved');
+  const search = page.getByLabel('Search Tickets');
+  const status = page.getByLabel('Status', { exact: true });
+  await search.fill('Network');
+  await status.selectOption('Resolved');
   await expect(tickets).toHaveCount(1);
-  await expect(firstTicket).toBeVisible();
-  await expect(secondTicket).toHaveCount(0);
+  await expect(resolved).toBeVisible();
+  await expect(open).toHaveCount(0);
 
-  await page.locator('#statusFilter').selectOption('');
+  await status.selectOption({ label: 'All Statuses' });
+  await expect(search).toHaveValue('Network');
   await expect(tickets).toHaveCount(2);
-  await expect(firstTicket).toBeVisible();
-  await expect(secondTicket).toBeVisible();
+  await expect(resolved).toBeVisible();
+  await expect(open).toBeVisible();
 });
