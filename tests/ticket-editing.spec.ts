@@ -117,7 +117,7 @@ test('reject whitespace title during ticket edit', async ({ page }) => {
   // Verify validation message
   await expect(page.locator('#titleError')).toBeVisible();
   await expect(page.locator('#titleError')).toHaveText(
-    'Please enter a valid title.'
+    'Please enter a valid ticket title.'
   );
 
   // Refresh and verify original data
