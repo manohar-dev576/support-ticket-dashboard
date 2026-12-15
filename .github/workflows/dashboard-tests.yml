@@ -17,5 +17,5 @@ jobs:
           node-version: '24'
 
       - name: Run dashboard tests
-        run: node --test
+        run: npm test
         
