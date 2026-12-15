@@ -34,4 +34,16 @@ The helper intercepts a setup URL on the dashboard's own origin, writes the comp
 
 `tests/known-tickets.spec.ts` verifies the visible total and status counts, searches for a known record, verifies the total remains 11, and checks exact stored records after reload. The same test runs in both browsers. Run only this spec using `npx playwright test tests/known-tickets.spec.ts --project=chromium` (or `--project=firefox`).
 
-Pagination is not implemented yet. This fixture is preparation for future pagination tests; it does not assert page sizes or next/previous controls. No production code is changed.
+The fixture is also used in `tests/pagination.spec.ts`. Each scenario starts with its own 11-ticket dataset.
+
+
+## Pagination scenarios (five tickets per page)
+
+| Scenario | Expected result |
+| --- | --- |
+| Navigate newest-first | Pages show titles 11–07, 06–02, then 01; range and disabled buttons reflect boundaries; Previous returns to page 2. |
+| Search from page 2 | Search for Fixture ticket 0 returns nine matches, resets to page 1 and shows titles 09–05; summary stays 11. |
+| Filter and sort | Filters, sort and Clear Filters reset page one; sorting applies to all matches before slicing; no-match search hides navigation. |
+| Delete sole ticket on page 3 | Confirm deletion; page clamps to page 2 of 2, shows five remaining cards, total 10; reload preserves deletion. |
+
+Run `npx playwright test tests/pagination.spec.ts --project=chromium` and repeat for Firefox. Actual CI results will be recorded in the PR after execution.
