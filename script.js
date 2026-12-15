@@ -7,6 +7,8 @@ const fields = ["title", "category", "priority", "description"];
 const statuses = ["Open", "In Progress", "Resolved"];
 const storageKey = "tickets";
 let editingId = null;
+const PAGE_SIZE = 5;
+let currentPage = 1;
 const samples = [
  {id:"T-001", title:"Login not working", category:"Technical", priority:"High", description:"Unable to login to the website.", status:"Open", createdAt:"2026-12-06T10:00:00Z"},
  {id:"T-002", title:"Payment issue", category:"Billing", priority:"Medium", description:"Payment was unsuccessful.", status:"In Progress", createdAt:"2026-12-07T10:00:00Z"},
@@ -164,24 +166,46 @@ function getVisibleTickets() {
 }
 function renderTickets() {
  updateCounts();
- const visible = getVisibleTickets();
- $("resultCount").textContent = "Showing " + visible.length + " of " + tickets.length + " tickets";
+ // Search, filter and sort the complete dataset before selecting a page.
+ const matches = getVisibleTickets();
+ const pageCount = Math.ceil(matches.length / PAGE_SIZE);
+ currentPage = Math.max(1, Math.min(currentPage, pageCount));
+ const start = (currentPage - 1) * PAGE_SIZE;
+ const end = Math.min(start + PAGE_SIZE, matches.length);
  $("ticketList").replaceChildren();
- if (!visible.length) {
+ $("pagination").hidden = pageCount === 0;
+ $("previousPage").disabled = currentPage <= 1;
+ $("nextPage").disabled = currentPage >= pageCount;
+ $("pageInfo").textContent = pageCount ? "Page " + currentPage + " of " + pageCount : "";
+ if (!matches.length) {
+  $("resultCount").textContent = "No matching tickets";
   $("ticketList").append(element("p", tickets.length ? "No tickets match your search or filters." : "No tickets available. Create a new ticket.", "empty-message"));
   return;
  }
- for (const ticket of visible) $("ticketList").append(makeTicketCard(ticket));
+ $("resultCount").textContent = "Showing " + (start + 1) + "–" + end + " of " + matches.length + " matching tickets";
+ for (const ticket of matches.slice(start, end)) $("ticketList").append(makeTicketCard(ticket));
 }
-$("search").addEventListener("input", renderTickets);
+function resetPageAndRender() {
+ currentPage = 1;
+ renderTickets();
+}
+$("previousPage").addEventListener("click", () => {
+ currentPage--;
+ renderTickets();
+});
+$("nextPage").addEventListener("click", () => {
+ currentPage++;
+ renderTickets();
+});
+$("search").addEventListener("input", resetPageAndRender);
 for (const id of ["statusFilter", "priorityFilter", "sortOrder"]) {
- $(id).addEventListener("change", renderTickets);
+ $(id).addEventListener("change", resetPageAndRender);
 }
 $("clearFilters").addEventListener("click", () => {
  $("search").value = "";
  $("statusFilter").value = "";
  $("priorityFilter").value = "";
  $("sortOrder").value = "newest";
- renderTickets();
+ resetPageAndRender();
 });
 renderTickets();
