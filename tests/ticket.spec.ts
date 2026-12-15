@@ -1,6 +1,9 @@
 import { test, expect, type Page } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    if (localStorage.getItem('tickets') === null) localStorage.setItem('tickets', '[]');
+  });
   await page.goto('/');
 });
 
@@ -81,4 +84,43 @@ test('search keeps matching tickets when status changes from Resolved to All', a
   await expect(tickets).toHaveCount(2);
   await expect(resolved).toBeVisible();
   await expect(open).toBeVisible();
+});
+
+
+test('cancel deletion keeps ticket and total unchanged', async ({ page }) => {
+  const title = 'Cancel deletion ticket';
+  await submitTicket(page, title);
+  const ticket = ticketByTitle(page, title);
+  const total = page.locator('#totalCount');
+  await expect(ticket).toBeVisible();
+  const before = Number(await total.innerText());
+  const dialogPromise = page.waitForEvent('dialog').then(async dialog => {
+    await dialog.dismiss();
+    expect(dialog.type()).toBe('confirm');
+    expect(dialog.message()).toBe('Are you sure you want to delete this ticket?');
+  });
+  await Promise.all([dialogPromise, ticket.getByRole('button', { name: 'Delete', exact: true }).click()]);
+  await expect(ticket).toBeVisible();
+  await expect(total).toHaveText(String(before));
+});
+
+test('confirm deletion removes ticket even after refresh', async ({ page }) => {
+  const title = 'Confirm deletion ticket';
+  await submitTicket(page, title);
+  const ticket = ticketByTitle(page, title);
+  const total = page.locator('#totalCount');
+  await expect(ticket).toBeVisible();
+  const before = Number(await total.innerText());
+  expect(before).toBeGreaterThan(0);
+  const dialogPromise = page.waitForEvent('dialog').then(async dialog => {
+    await dialog.accept();
+    expect(dialog.type()).toBe('confirm');
+    expect(dialog.message()).toBe('Are you sure you want to delete this ticket?');
+  });
+  await Promise.all([dialogPromise, ticket.getByRole('button', { name: 'Delete', exact: true }).click()]);
+  await expect(ticket).toHaveCount(0);
+  await expect(total).toHaveText(String(before - 1));
+  await page.reload();
+  await expect(ticket).toHaveCount(0);
+  await expect(total).toHaveText(String(before - 1));
 });
