@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {getFilteredTickets} from './ticket-utils.mjs';
+import {getFilteredTickets, ticketsToCsv} from './ticket-utils.mjs';
 const tickets = [
  {id:1,title:'Login problem',description:'Account access',status:'Open',priority:'High',createdAt:'2026-12-08'},
  {id:2,title:'Payment',description:'LOGIN required',status:'Resolved',priority:'High',createdAt:'2026-12-10'},
@@ -13,3 +13,12 @@ test('Combined search, status and priority', () => assert.deepEqual(ids(getFilte
 test('No matches', () => assert.deepEqual(getFilteredTickets(tickets,{search:'missing'}),[]));
 test('Newest and oldest sorting', () => {assert.deepEqual(ids(getFilteredTickets(tickets,{sort:'newest'})),[2,3,1,4]);assert.deepEqual(ids(getFilteredTickets(tickets,{sort:'oldest'})),[4,1,3,2]);});
 test('Original order preserved', () => {const original=ids(tickets);for(const sort of ['newest','oldest']) {getFilteredTickets(tickets,{sort});assert.deepEqual(ids(tickets),original);}});
+test('CSV preserves selected order and escapes commas, quotes, and newlines', () => {
+ const rows = [{id:'2',title:'A, "quoted" title',description:'Line 1\nLine 2'}, {id:'1',title:'Other'}];
+ const csv = ticketsToCsv(rows);
+ assert.equal(csv, 'id,title,category,priority,description,status,createdAt\r\n"2","A, ""quoted"" title","","","Line 1\nLine 2","",""\r\n"1","Other","","","","",""\r\n');
+});
+test('CSV with no results contains only the header and neutralizes formula-like text', () => {
+ assert.equal(ticketsToCsv([]), 'id,title,category,priority,description,status,createdAt\r\n');
+ assert.match(ticketsToCsv([{title:'=1+1'}]), /"'=1\+1"/);
+});

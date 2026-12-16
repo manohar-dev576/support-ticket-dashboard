@@ -53,3 +53,8 @@ footer { text-align: center; padding: 20px; }
 #pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; margin-top: 20px; }
 #pageInfo { font-size: 14px; font-weight: bold; }
 #pagination button:disabled { opacity: .5; cursor: not-allowed; }
+
+#exportCsv { margin-top: 14px; }
+.page-size { display: flex; align-items: center; gap: 8px; }
+.page-size label { margin: 0; }
+.page-size select { width: auto; }

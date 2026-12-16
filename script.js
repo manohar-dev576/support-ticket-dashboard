@@ -1,4 +1,4 @@
-import {getFilteredTickets} from './ticket-utils.mjs';
+import {getFilteredTickets, ticketsToCsv} from './ticket-utils.mjs';
 // Support Ticket Dashboard: the tickets array is the source of truth.
 "use strict";
 const $ = id => document.getElementById(id);
@@ -7,7 +7,7 @@ const fields = ["title", "category", "priority", "description"];
 const statuses = ["Open", "In Progress", "Resolved"];
 const storageKey = "tickets";
 let editingId = null;
-const PAGE_SIZE = 5;
+let pageSize = 5;
 let currentPage = 1;
 const samples = [
  {id:"T-001", title:"Login not working", category:"Technical", priority:"High", description:"Unable to login to the website.", status:"Open", createdAt:"2026-12-06T10:00:00Z"},
@@ -168,10 +168,10 @@ function renderTickets() {
  updateCounts();
  // Search, filter and sort the complete dataset before selecting a page.
  const matches = getVisibleTickets();
- const pageCount = Math.ceil(matches.length / PAGE_SIZE);
+ const pageCount = Math.ceil(matches.length / pageSize);
  currentPage = Math.max(1, Math.min(currentPage, pageCount));
- const start = (currentPage - 1) * PAGE_SIZE;
- const end = Math.min(start + PAGE_SIZE, matches.length);
+ const start = (currentPage - 1) * pageSize;
+ const end = Math.min(start + pageSize, matches.length);
  $("ticketList").replaceChildren();
  $("pagination").hidden = pageCount === 0;
  $("previousPage").disabled = currentPage <= 1;
@@ -196,6 +196,22 @@ $("previousPage").addEventListener("click", () => {
 $("nextPage").addEventListener("click", () => {
  currentPage++;
  renderTickets();
+});
+$("pageSize").addEventListener("change", () => {
+ pageSize = Number($("pageSize").value);
+ resetPageAndRender();
+});
+$("exportCsv").addEventListener("click", () => {
+ // Export the whole filtered, sorted dataset, not only the displayed page.
+ const csv = ticketsToCsv(getVisibleTickets());
+ const url = URL.createObjectURL(new Blob([csv], {type:"text/csv;charset=utf-8"}));
+ const link = document.createElement("a");
+ link.href = url;
+ link.download = "tickets.csv";
+ document.body.append(link);
+ link.click();
+ link.remove();
+ setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
 $("search").addEventListener("input", resetPageAndRender);
 for (const id of ["statusFilter", "priorityFilter", "sortOrder"]) {

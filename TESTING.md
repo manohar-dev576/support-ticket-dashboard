@@ -37,7 +37,7 @@ The helper intercepts a setup URL on the dashboard's own origin, writes the comp
 The fixture is also used in `tests/pagination.spec.ts`. Each scenario starts with its own 11-ticket dataset.
 
 
-## Pagination scenarios (five tickets per page)
+## Pagination scenarios (five tickets per page by default)
 
 | Scenario | Expected result |
 | --- | --- |
@@ -45,5 +45,16 @@ The fixture is also used in `tests/pagination.spec.ts`. Each scenario starts wit
 | Search from page 2 | Search for Fixture ticket 0 returns nine matches, resets to page 1 and shows titles 09–05; summary stays 11. |
 | Filter and sort | Filters, sort and Clear Filters reset page one; sorting applies to all matches before slicing; no-match search hides navigation. |
 | Delete sole ticket on page 3 | Confirm deletion; page clamps to page 2 of 2, shows five remaining cards, total 10; reload preserves deletion. |
+| Zero-results recovery from page 2 | Search for no matches; visible empty state, hidden navigation and total 11. Clear only the search field; page 1 of 3 returns with titles 11–07 and five cards. |
+| Change newest to oldest on page 2 | Newest-first page 2 has 06–02; switch to oldest-first and verify page 1 has exact titles Fixture ticket 01–05 (December 1–5 at 10:00 UTC). |
+| Change page size | On page 2 switch from 5 to 10; page 1 of 2 displays ten cards. Switch back to 5 from page 2; page 1 of 3 displays five. |
+| CSV after pagination | Only this test extends the 11-ticket fixture to 12 matching and three excluded records. With search/status/priority filters active, oldest-first ordering and five per page, export from page 2 produces all 12 matching tickets in exact title/ID order, plus the header. |
 
-Run `npx playwright test tests/pagination.spec.ts --project=chromium` and repeat for Firefox. Actual CI results will be recorded in the PR after execution.
+Run `npx playwright test tests/pagination.spec.ts --project=chromium` and repeat for Firefox. The other tests preserve the original 11-ticket fixture. Actual CI results are recorded in the PR after execution.
+
+## Demonstrate zero-results recovery manually
+
+1. Start with the 11-ticket fixture (as in the automated tests), and choose five results per page.
+2. Click Next: Page 2 of 3.
+3. Enter `no-fixture-ticket-matches-this-xyz`: no matching tickets, no cards or page controls, Total Tickets still 11.
+4. Delete the search text without clicking Clear Filters: Page 1 of 3, five tickets (Fixture ticket 11 through 07), Total Tickets still 11.
